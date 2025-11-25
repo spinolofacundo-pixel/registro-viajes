@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Viajes</title>
+  <style>
+    /* Estilo moderno tipo app móvil */
+    :root {
+      --bg: #f7f9fc;
+      --fg: #1a1a1a;
+      --card: #ffffff;
+      --accent: #5b7bfa;
+      --accent-dark: #3b5be0;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1115;
+      --fg: #e5e5e5;
+      --card: #181a20;
+      --accent: #7d97ff;
+      --accent-dark: #5c76e6;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      transition: 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 18px rgba(11,22,50,0.06);
+      transition: 0.3s;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    label { font-weight:600; font-size:14px; }
+
+    input, select {
+      width: 100%;
+      padding: 14px;
+      margin-top: 8px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(15,20,40,0.06);
+      font-size: 16px;
+      background: rgba(255,255,255,0.97);
+      color: var(--fg);
+      box-sizing: border-box;
+    }
+
+    input::placeholder { color: #b7c0d6; }
+
+    .actions { display:flex; gap:8px; }
+
+    button {
+      padding: 12px 14px;
+      font-size: 16px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform .12s ease, box-shadow .12s ease;
+      box-shadow: 0 6px 14px rgba(91,123,250,0.18);
+    }
+
+    .btn-block { width:100%; }
+
+    button.small { padding:10px 12px; font-size:14px; }
+
+    button.ghost { background: transparent; color: var(--fg); border: 1px solid rgba(15,20,40,0.06); box-shadow:none; }
+
+    .registro {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 12px rgba(11,22,50,0.04);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+
+    .registro .left { flex:1 }
+    .registro .right { display:flex; flex-direction:column; gap:6px }
+
+    .tag {
+      font-size:12px;
+      padding:6px 8px;
+      border-radius:10px;
+      background: linear-gradient(90deg, rgba(91,123,250,0.12), rgba(91,123,250,0.06));
+      color: var(--accent-dark);
+      font-weight:700;
+    }
+
+    .whatsapp-btn { background:#25D366; box-shadow: 0 6px 14px rgba(37,211,102,0.14); }
+
+    .utility { display:flex; gap:8px; margin-bottom:14px }
+
+    @media (max-width:520px){
+      .container{ padding:12px }
+      input, select{ padding:12px }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="utility">
+      <button id="themeBtn" class="small ghost">Modo Día/Noche</button>
+      <button id="exportAllBtn" class="small ghost">Exportar historial (.txt)</button>
+    </div>
+
+    <div class="card">
+      <h2>Nuevo Registro</h2>
+
+      <label>Hora (hh:mm)</label>
+      <input type="time" id="hora" />
+
+      <label>Fecha de Inicio</label>
+      <input type="date" id="fecha" />
+
+      <label>Kilómetros</label>
+      <input type="number" id="km" step="0.1" placeholder="0.0" />
+
+      <label>Tipo</label>
+      <select id="tipo">
+        <option value="salida">Salida</option>
+        <option value="llegada">Llegada</option>
+      </select>
+
+      <div id="importeBox" style="display:none">
+        <label>Importe</label>
+        <input type="text" id="importe" placeholder="1234,00" />
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button onclick="guardar()" class="btn-block">Guardar</button>
+      </div>
+    </div>
+
+    <h2>Historial</h2>
+    <div id="historial"></div>
+
+  </div>
+
+<script>
+  const tipo = document.getElementById('tipo');
+  const importeBox = document.getElementById('importeBox');
+  const exportAllBtn = document.getElementById('exportAllBtn');
+
+  tipo.addEventListener('change', () => {
+    importeBox.style.display = tipo.value === 'llegada' ? 'block' : 'none';
+  });
+
+  exportAllBtn.addEventListener('click', exportHistorial);
+
+  function guardar() {
+    const horaVal = document.getElementById('hora').value;
+    const fechaVal = document.getElementById('fecha').value;
+    const kmVal = document.getElementById('km').value;
+    const tipoVal = tipo.value;
+    const importeVal = document.getElementById('importe').value || null;
+
+    if(!horaVal || !fechaVal || !kmVal) {
+      alert('Completá Hora, Fecha y Kilómetros antes de guardar.');
+      return;
+    }
+
+    const registro = {
+      hora: horaVal,
+      fecha: fechaVal,
+      km: kmVal,
+      tipo: tipoVal,
+      importe: importeVal,
+      timestamp: Date.now()
+    };
+
+    let data = JSON.parse(localStorage.getItem('registros') || '[]');
+    data.unshift(registro);
+    localStorage.setItem('registros', JSON.stringify(data));
+
+    // crear archivo .txt individual
+    generarArchivoTxt(registro);
+    mostrar();
+
+    // limpiar campos (opcional)
+    //document.getElementById('hora').value=''; document.getElementById('km').value=''; document.getElementById('importe').value='';
+  }
+
+  function generarArchivoTxt(registro) {
+    const contenido = `Tipo: ${registro.tipo}
+Fecha: ${registro.fecha}
+Hora: ${registro.hora}
+KM: ${registro.km}
+Importe: ${registro.importe || '-'}
+`;
+
+    const blob = new Blob([contenido], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `registro_${registro.timestamp}.txt`;
+    a.style.display='none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportHistorial() {
+    const data = JSON.parse(localStorage.getItem('registros') || '[]');
+    if(!data.length){ alert('No hay registros para exportar.'); return; }
+
+    let contenido = '';
+    data.forEach((r, idx) => {
+      contenido += `--- Registro ${idx+1} ---
+`;
+      contenido += `Tipo: ${r.tipo}
+Fecha: ${r.fecha}
+Hora: ${r.hora}
+KM: ${r.km}
+Importe: ${r.importe || '-'}
+
+`;
+    });
+
+    const now = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const fname = `historial_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.txt`;
+
+    const blob = new Blob([contenido], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function enviarWhatsApp(registro) {
+    const texto = encodeURIComponent(
+      `Registro:
+Tipo: ${registro.tipo}
+Fecha: ${registro.fecha}
+Hora: ${registro.hora}
+KM: ${registro.km}
+Importe: ${registro.importe || '-'}
+`
+    );
+    // Abre la interfaz de WhatsApp Web/APP para que el usuario elija el contacto
+    window.open(`https://wa.me/?text=${texto}`);
+  }
+
+  function mostrar() {
+    const cont = document.getElementById('historial');
+    cont.innerHTML = '';
+    let data = JSON.parse(localStorage.getItem('registros') || '[]');
+
+    data.forEach((r, index) => {
+      const div = document.createElement('div');
+      div.className = 'registro';
+
+      const left = document.createElement('div'); left.className='left';
+      left.innerHTML = `<div style="display:flex; gap:8px; align-items:center;"><div class="tag">${r.tipo.toUpperCase()}</div><div style="font-size:13px; color:gray;">${r.fecha} ${r.hora}</div></div><div style="margin-top:8px; font-size:15px; font-weight:600">KM: ${r.km} ${r.importe? ' - Importe: '+r.importe : ''}</div>`;
+
+      const right = document.createElement('div'); right.className='right';
+      const wBtn = document.createElement('button'); wBtn.className='whatsapp-btn small'; wBtn.textContent='WhatsApp';
+      wBtn.onclick = () => enviarWhatsApp(r);
+      right.appendChild(wBtn);
+
+      div.appendChild(left); div.appendChild(right);
+
+      cont.appendChild(div);
+    });
+  }
+
+  mostrar();
+
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    const current = document.body.getAttribute('data-theme');
+    document.body.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+  });
+</script>
+</body>
+</html>
